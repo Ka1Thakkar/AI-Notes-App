@@ -1,36 +1,55 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# SageQuill
 
-## Getting Started
+A notes app that reads your notes back to you: one click turns a note into a summary, key dates, action items and tags, and you can ask questions about what you wrote.
 
-First, run the development server:
+**Live:** [sagequill.vercel.app](https://sagequill.vercel.app)
+
+## Features
+
+- **Summaries with structure.** Each summary also pulls out dates, action items, up to five tags and a tone (urgent, neutral or positive), and saves them with the note.
+- **Questions about a note.** Ask in plain language and get an answer based on that note's text.
+- **Rich text editing** with Tiptap.
+- **Search, filter and pin.** Search your notes, filter them by tone, and keep important ones at the top.
+- **Sign-in** with Google or email and password. Pages under `/main` need a session.
+
+## How it works
+
+| Part | Built with |
+|---|---|
+| App | Next.js 15 (App Router), React 19, TypeScript |
+| Styling | Tailwind CSS 4, Radix UI |
+| Data fetching | TanStack Query |
+| Auth and database | Supabase |
+| AI | Gemini 2.0 Flash, called from route handlers so the API key stays on the server |
+
+- `app/api/summarize` asks Gemini for JSON and falls back to a plain summary if the reply does not parse.
+- `app/api/qa` answers a question from the note's text.
+- `middleware.ts` keeps the Supabase session fresh and guards `/main`.
+
+## Run it locally
+
+You need Node.js, a [Supabase](https://supabase.com) project and a [Gemini API key](https://ai.google.dev).
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+git clone https://github.com/Ka1Thakkar/AI-Notes-App.git
+cd AI-Notes-App
+npm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Create `.env.local`:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+NEXT_PUBLIC_SUPABASE_URL=
+NEXT_PUBLIC_SUPABASE_ANON_KEY=
+GEMINI_API_KEY=
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Then run `npm run dev` and open [localhost:3000](http://localhost:3000).
 
-## Learn More
+### Database
 
-To learn more about Next.js, take a look at the following resources:
+The SQL is not in this repo yet. The app expects:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- a `notes` table with `id`, `user_id`, `title`, `content`, `created_at`, `pinned`, `summary`, `sentiment`, `dates`, `actions` and `tags`
+- a `search_notes(term)` function that returns matching notes
+- row-level security that limits each user to their own notes, since the browser queries Supabase directly
