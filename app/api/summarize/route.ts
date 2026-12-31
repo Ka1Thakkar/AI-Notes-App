@@ -1,8 +1,12 @@
 // app/api/summarize/route.ts
 import { NextResponse } from 'next/server';
+import { requireUser } from '@/utils/supabase/require-user';
 
 export async function POST(request: Request) {
   try {
+    const denied = await requireUser();
+    if (denied) return denied;
+
     const { content } = await request.json();
     const apiKey = process.env.GEMINI_API_KEY;
     const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`;
